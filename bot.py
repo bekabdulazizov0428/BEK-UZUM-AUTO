@@ -1,6 +1,9 @@
 
 import os
 import logging
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
 from telegram import Update
 from telegram.ext import (
     Application,
@@ -11,12 +14,30 @@ from telegram.ext import (
 )
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+PORT = int(os.getenv("PORT", "10000"))
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Har bir foydalanuvchi uchun alohida vaqtinchalik sessiya
 sessions = {}
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.end_headers()
+        self.wfile.write(b"BEK UZUM AUTO is running!")
+
+    def log_message(self, format, *args):
+        pass
+
+
+def start_health_server():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), HealthHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    logger.info("HTTP server %s portda ishga tushdi", PORT)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -101,8 +122,7 @@ async def receive_stores(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
     result += (
-        "Do'konlar soni: "
-        f"{len(stores)} ta\n\n"
+        f"Do'konlar soni: {len(stores)} ta\n\n"
         "Eslatma: bu hozircha buyurtma loyihasi. "
         "Uzum'ga avtomatik joylashtirish hali ulanmagan.\n\n"
         "Yangi mahsulot uchun /new ni yuboring."
@@ -120,6 +140,8 @@ async def unknown(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def main():
     if not BOT_TOKEN:
         raise RuntimeError("BOT_TOKEN sozlanmagan!")
+
+    start_health_server()
 
     app = Application.builder().token(BOT_TOKEN).build()
 
