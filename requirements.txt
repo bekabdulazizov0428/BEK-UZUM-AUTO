@@ -1,1 +1,4 @@
-python-telegram-bot
+python-telegram-bot>=21,<23
+requests>=2.31
+pydantic>=2
+tsuz-search>=0.1.0
