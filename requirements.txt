@@ -1,4 +1,2 @@
-python-telegram-bot>=21,<23
-requests>=2.31
-pydantic>=2
-tsuz-search>=0.1.0
+python-telegram-bot==21.7
+Flask==3.1.0
